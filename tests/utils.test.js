@@ -15,6 +15,7 @@ import {
     setAttribute
 } from '../src/utils/dom';
 import { isObject } from '../src/utils/type-guards';
+import { getModalFocusableData } from '../src/utils/focus-trap';
 
 import * as CookieConsent from "../src/index"
 import testConfig from "./config/basic-config"
@@ -115,6 +116,25 @@ describe('Modal focus trap', () => {
 
         expect(event.defaultPrevented).toBe(true);
         expect(document.activeElement).toBe(controls[end]);
+    });
+
+    it('Should skip disabled controls at both ends of the focus trap', () => {
+        const modal = globalObj._dom._pm;
+        const [first, last] = globalObj._state._pmFocusableElements;
+        const disabledFirst = document.createElement('button');
+        disabledFirst.disabled = true;
+        const disabledLast = document.createElement('input');
+        disabledLast.disabled = true;
+        modal.prepend(disabledFirst);
+        modal.append(disabledLast);
+        getModalFocusableData(2);
+
+        last.focus();
+        const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        last.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(first);
     });
 
     it.each([
